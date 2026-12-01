@@ -22,4 +22,9 @@ build linux arm64
 build darwin amd64
 build darwin arm64
 build windows amd64 .exe
+build windows arm64 .exe
 echo "done → ${OUT}/"
+
+# checksums for every artifact — the installers verify against this when present.
+( cd "$OUT" && sha256sum eisencode-* > checksums.txt )
+echo "wrote ${OUT}/checksums.txt"

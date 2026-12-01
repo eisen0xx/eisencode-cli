@@ -40,6 +40,11 @@ completion command. Or grab a binary from
 | macOS | Intel | `eisencode-darwin-amd64` |
 | macOS | Apple Silicon | `eisencode-darwin-arm64` |
 | Windows | x86_64 | `eisencode-windows-amd64.exe` |
+| Windows | arm64 | `eisencode-windows-arm64.exe` |
+
+Every release also carries `checksums.txt` (sha256 of each binary).
+On Windows ARM the installer falls back to the amd64 build (runs in
+emulation) when no arm64 build exists for the requested version.
 
 ## Quick start
 

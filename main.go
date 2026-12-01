@@ -52,7 +52,7 @@ var builtinModels = []string{
 // ---------- config ----------
 
 // version is a var so release builds can set it with -ldflags "-X main.version=...".
-var version = "0.3.0"
+var version = "0.4.0"
 
 type Config struct {
 	APIKey      string            `json:"api_key"`
