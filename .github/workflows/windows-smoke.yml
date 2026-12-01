@@ -100,6 +100,7 @@ jobs:
             if ($code -ne 1) { throw "$($c.name): expected exit 1, got $code" }
             if (-not $out.Contains('no API key')) { throw "$($c.name): missing no-API-key message" }
           }
+          exit 0
 
       - name: invalid key is rejected cleanly (network + TLS)
         shell: pwsh
@@ -113,6 +114,7 @@ jobs:
           if ($code -ne 1) { throw "expected exit 1 for rejected key, got $code" }
           if (-not $out.Contains('key rejected')) { throw "expected 'key rejected' message" }
           if (Test-Path (Join-Path $env:EISENCODE_HOME 'config.json')) { throw "invalid key was persisted" }
+          exit 0
 
       - name: sessions list on empty state
         shell: pwsh
@@ -143,6 +145,7 @@ jobs:
           Write-Host "exit: $code"
           if ($code -ne 2) { throw "expected exit 2, got $code" }
           if (-not $out.Contains('unknown command')) { throw "missing unknown-command message" }
+          exit 0
 
       - name: PowerShell installer path
         shell: pwsh
