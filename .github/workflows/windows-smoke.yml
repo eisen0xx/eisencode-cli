@@ -1,0 +1,157 @@
+name: windows-smoke
+
+on:
+  push:
+    branches: [ test/windows-smoke ]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Environment
+        shell: pwsh
+        run: |
+          Write-Host "OS: $([System.Environment]::OSVersion.VersionString)"
+          Write-Host "PowerShell: $($PSVersionTable.PSVersion)"
+          Write-Host "Arch: $env:PROCESSOR_ARCHITECTURE"
+
+      - name: Download release and verify checksum
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/eisen0xx/eisencode-cli/releases/download/v0.3.0/eisencode-windows-amd64.exe'
+          $exe = Join-Path $env:RUNNER_TEMP 'eisencode.exe'
+          Invoke-WebRequest -Uri $url -OutFile $exe -UseBasicParsing
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          Write-Host "downloaded: $((Get-Item $exe).Length) bytes"
+          Write-Host "sha256: $hash"
+          if ($hash -ne '3fcfd1842bcd28be568932d053470de57f4aceebc254b7909b6b974b991e8847') {
+            throw "checksum mismatch: $hash"
+          }
+          $sig = Get-AuthenticodeSignature $exe
+          Write-Host "authenticode: $($sig.Status) / $($sig.StatusMessage)"
+
+      - name: version
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'eisencode.exe'
+          $out = (& $exe version 2>&1 | Out-String)
+          $code = $LASTEXITCODE
+          Write-Host $out
+          if ($code -ne 0) { throw "version exit $code" }
+          if ($out -notmatch 'eisencode\s+0\.3\.0\s+\(windows/amd64\)') { throw "unexpected version output" }
+
+      - name: help and logo
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'eisencode.exe'
+          $help = (& $exe --help 2>&1 | Out-String)
+          if ($LASTEXITCODE -ne 0) { throw "help exit $LASTEXITCODE" }
+          Write-Host $help
+          if (-not $help.Contains('eisencode login [key]')) { throw "help missing login" }
+          if (-not $help.Contains('EISENCODE_HOME')) { throw "help missing env docs" }
+          $logo = (& $exe logo 2>&1 | Out-String)
+          if ($LASTEXITCODE -ne 0) { throw "logo exit $LASTEXITCODE" }
+          if ([string]::IsNullOrWhiteSpace($logo)) { throw "logo empty" }
+
+      - name: provider (offline catalog)
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'eisencode.exe'
+          $raw = (& $exe provider --json 2>&1 | Out-String)
+          if ($LASTEXITCODE -ne 0) { throw "provider exit $LASTEXITCODE" }
+          $p = $raw | ConvertFrom-Json
+          Write-Host ("provider={0} service={1} models={2}" -f $p.provider, $p.service, $p.models.Count)
+          Write-Host ("ids: " + ($p.models -join ', '))
+          if ($p.provider -ne 'eisen') { throw "provider not eisen" }
+          if ($p.base_url -ne 'https://eisencode.waivy.dev/api/v1') { throw "wrong base_url: $($p.base_url)" }
+          if ($p.models.Count -ne 11) { throw "expected 11 built-in models, got $($p.models.Count)" }
+
+      - name: expected auth failures without a key
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'eisencode.exe'
+          $env:EISENCODE_HOME = Join-Path $env:RUNNER_TEMP 'eisenhome'
+          $cases = @(
+            @{ name = 'key';    args = @('key') },
+            @{ name = 'models'; args = @('models') },
+            @{ name = 'run';    args = @('run', 'hello') }
+          )
+          foreach ($c in $cases) {
+            $out = (& $exe @($c.args) 2>&1 | Out-String)
+            $code = $LASTEXITCODE
+            Write-Host "--- $($c.name) (exit $code) ---"
+            Write-Host $out
+            if ($code -ne 1) { throw "$($c.name): expected exit 1, got $code" }
+            if (-not $out.Contains('no API key')) { throw "$($c.name): missing no-API-key message" }
+          }
+
+      - name: invalid key is rejected cleanly (network + TLS)
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'eisencode.exe'
+          $env:EISENCODE_HOME = Join-Path $env:RUNNER_TEMP 'eisenhome'
+          $out = (& $exe login sk_eis_this_key_is_invalid 2>&1 | Out-String)
+          $code = $LASTEXITCODE
+          Write-Host "exit: $code"
+          Write-Host $out
+          if ($code -ne 1) { throw "expected exit 1 for rejected key, got $code" }
+          if (-not $out.Contains('key rejected')) { throw "expected 'key rejected' message" }
+          if (Test-Path (Join-Path $env:EISENCODE_HOME 'config.json')) { throw "invalid key was persisted" }
+
+      - name: sessions list on empty state
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'eisencode.exe'
+          $env:EISENCODE_HOME = Join-Path $env:RUNNER_TEMP 'eisenhome'
+          $out = (& $exe sessions list 2>&1 | Out-String)
+          $code = $LASTEXITCODE
+          Write-Host "exit: $code"
+          Write-Host $out
+          if ($code -ne 0) { throw "sessions list exit $code" }
+
+      - name: completion powershell
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'eisencode.exe'
+          $out = (& $exe completion powershell 2>&1 | Out-String)
+          if ($LASTEXITCODE -ne 0) { throw "completion exit $LASTEXITCODE" }
+          Write-Host $out
+          if ([string]::IsNullOrWhiteSpace($out)) { throw "empty completion" }
+
+      - name: unknown command exits 2
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'eisencode.exe'
+          $out = (& $exe definitely-not-a-command 2>&1 | Out-String)
+          $code = $LASTEXITCODE
+          Write-Host "exit: $code"
+          if ($code -ne 2) { throw "expected exit 2, got $code" }
+          if (-not $out.Contains('unknown command')) { throw "missing unknown-command message" }
+
+      - name: PowerShell installer path
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-ExecutionPolicy -Scope Process Bypass -Force
+          $env:EISENCODE_VERSION = 'v0.3.0'
+          $env:EISENCODE_BIN_DIR = Join-Path $env:RUNNER_TEMP 'eisenbin'
+          $out = (& .\install.ps1 2>&1 | Out-String)
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) { throw "installer exit $LASTEXITCODE" }
+          $installed = Join-Path $env:EISENCODE_BIN_DIR 'eisencode.exe'
+          if (-not (Test-Path $installed)) { throw "installer did not create $installed" }
+          $ver = (& $installed version 2>&1 | Out-String)
+          Write-Host "installed version: $ver"
+          if (-not $ver.Contains('0.3.0')) { throw "installed binary wrong version" }
+          $h1 = (Get-FileHash $installed -Algorithm SHA256).Hash.ToLower()
+          $h2 = (Get-FileHash (Join-Path $env:RUNNER_TEMP 'eisencode.exe') -Algorithm SHA256).Hash.ToLower()
+          Write-Host "installed sha256: $h1"
+          if ($h1 -ne $h2) { throw "installed binary differs from release asset" }
+
+      - name: Summary
+        shell: pwsh
+        run: |
+          Write-Host "WINDOWS SMOKE: PASS"
