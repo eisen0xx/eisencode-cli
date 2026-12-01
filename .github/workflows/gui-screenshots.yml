@@ -1,0 +1,67 @@
+name: gui-screenshots
+
+on:
+  push:
+    branches: [test/gui-screenshots]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web GUI screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright
+        run: |
+          npm init -y > /dev/null
+          npm i playwright@latest --no-audit --no-fund
+          npx playwright install --with-deps chromium webkit
+      - name: Capture web GUI
+        run: node scripts/gui-web.mjs
+      - name: Upload web screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-screenshots
+          path: screenshots/web
+          if-no-files-found: warn
+
+  cli:
+    name: CLI/TUI screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tmux fonts-dejavu-core
+      - name: Install eisencode
+        run: |
+          curl -fsSL https://eisencode.waivy.dev/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "/usr/local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/eisencode" version || /usr/local/bin/eisencode version
+      - name: Install termshot
+        run: |
+          go install github.com/homeport/termshot/cmd/termshot@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Capture CLI/TUI
+        run: bash scripts/gui-cli.sh
+      - name: Upload CLI screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cli-screenshots
+          path: screenshots/cli
+          if-no-files-found: warn
