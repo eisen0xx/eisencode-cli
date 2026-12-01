@@ -41,7 +41,7 @@ jobs:
           $code = $LASTEXITCODE
           Write-Host $out
           if ($code -ne 0) { throw "version exit $code" }
-          if ($out -notmatch 'eisencode\s+0\.3\.0\s+\(windows/amd64\)') { throw "unexpected version output" }
+          if ($out -notmatch 'eisencode\s+v0\.3\.0\s+\(windows/amd64\)') { throw "unexpected version output" }
 
       - name: help and logo
         shell: pwsh
@@ -68,6 +68,19 @@ jobs:
           if ($p.provider -ne 'eisen') { throw "provider not eisen" }
           if ($p.base_url -ne 'https://eisencode.waivy.dev/api/v1') { throw "wrong base_url: $($p.base_url)" }
           if ($p.models.Count -ne 11) { throw "expected 11 built-in models, got $($p.models.Count)" }
+
+      - name: live catalog drift report
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'eisencode.exe'
+          $builtin = ((& $exe provider --json | ConvertFrom-Json).models)
+          $live = (Invoke-RestMethod 'https://eisencode.waivy.dev/api/v1/provider').models
+          Write-Host ("builtin ({0}): {1}" -f $builtin.Count, ($builtin -join ', '))
+          Write-Host ("live    ({0}): {1}" -f $live.Count, ($live -join ', '))
+          $b = $builtin | ForEach-Object { $_.ToLower() }
+          $l = $live | ForEach-Object { $_.ToLower() }
+          Write-Host ("in builtin, not live: " + (($b | Where-Object { $_ -notin $l }) -join ', '))
+          Write-Host ("in live, not builtin: " + (($l | Where-Object { $_ -notin $b }) -join ', '))
 
       - name: expected auth failures without a key
         shell: pwsh
