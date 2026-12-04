@@ -1,6 +1,6 @@
 # eisencode-cli
 
-The official CLI for **eisencode** — 11 models from the **eisen** provider, one OpenAI-style endpoint, your key.
+The official CLI for **eisencode** — the eisen model series from the **eisen** provider, one OpenAI-style endpoint, your key. `eisencode models` always lists the live catalog (11 at v0.1.0, grows over time).
 
 ```
 https://eisencode.waivy.dev/api/v1
@@ -62,7 +62,7 @@ eisencode chat
 | `eisencode logout` | remove the saved key |
 | `eisencode key` | key, provider, plan, balance |
 | `eisencode provider` | the eisen provider + base url + models |
-| `eisencode models` | list the 11 models |
+| `eisencode models` | list the live eisen catalog |
 | `eisencode run [prompt]` | one-shot completion (streams, reads stdin if no prompt) |
 | `eisencode chat` | interactive chat with isolated sessions |
 | `eisencode sessions [list]` | your sessions — eisen by default, `--source opencode\|all` |
