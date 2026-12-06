@@ -1,6 +1,45 @@
 # Changelog
 Release notes for the standalone eisencode CLI, newest first.
 
+## v0.5.2 — catalog refresh
+### Highlights
+- **Offline catalog updated to the live 12**: adds `seaglass-alpha`,
+  `subq-savant-1.4` and `tinsel-alpha`; removes the retired `beam` and
+  `longcat-2.5`. (`eisencode models` always showed the live list when
+  logged in — this fixes the no-key/offline fallback and shell
+  completions.)
+- Shell completions (bash, zsh, fish, PowerShell) complete `update` and the
+  current model ids.
+
+## v0.5.1 — update survives GitHub rate limits
+### Highlights
+- **Rate-limit fallback**: `api.github.com` caps unauthenticated clients at
+  60 requests/hour per IP, which a self-updater can exhaust exactly when it
+  matters. On 403/429 the update flow now resolves the latest tag via the
+  `releases/latest` redirect (CDN, not rate-limited) and downloads assets
+  straight from the release CDN.
+- **Release automation**: `scripts/cut-release.sh <tag>` builds and publishes
+  a release with the full matrix + checksums.
+
+## v0.5.0 — self-update
+### Highlights
+- **`eisencode update`**: downloads the latest GitHub release for your
+  platform, verifies the sha256 against the release's `checksums.txt`, then
+  atomically replaces the running binary (stage + rename — a crashed update
+  can never leave a truncated binary).
+- **Rollback**: the previous binary is kept as `eisencode.old-<version>`
+  next to the new one; one `mv` undoes an update.
+- **Safety rails**: refuses unverified installs (override with
+  `EISENCODE_UPDATE_UNVERIFIED=1`), detects unwritable install dirs
+  (`/usr/local/bin` without sudo) before touching anything.
+- **Modes**: `update --check` reports without installing; `update --yes`
+  skips the prompt; `update` alone asks.
+- **Tests**: `scripts/test-update.sh` runs the whole flow against a local
+  fixture feed — happy path, tampered-checksum rejection, up-to-date no-op,
+  `--check` report-only.
+- Bootstrap note: v0.4.0 and older don't have the command — run the
+  installer one last time to reach v0.5.0+, then self-update takes over.
+
 ## v0.4.0 — Windows install fixed
 ### Highlights
 - **Windows arm64**: the installer now ships an arm64 exe (and falls back to

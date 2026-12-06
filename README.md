@@ -1,6 +1,6 @@
 # eisencode-cli
 
-The official CLI for **eisencode** — the eisen model series from the **eisen** provider, one OpenAI-style endpoint, your key. `eisencode models` always lists the live catalog (11 at v0.1.0, grows over time).
+The official CLI for **eisencode** — the eisen model series from the **eisen** provider, one OpenAI-style endpoint, your key. `eisencode models` always lists the live catalog (12 at v0.5.1, grows over time).
 
 ```
 https://eisencode.waivy.dev/api/v1
@@ -16,6 +16,7 @@ sessions in a search.
 - search scopes: `eisen` (default), `opencode`, or `all`
 - raw-mode line editor with configurable keybinds, history and `/` completion
 - shell completion for bash, zsh, fish and PowerShell
+- self-update from GitHub releases with checksum verification (`eisencode update`)
 
 ## Install
 
@@ -83,7 +84,7 @@ eisencode chat
 Downloads the latest release from GitHub, verifies its sha256 against the
 release's `checksums.txt`, then atomically replaces the running binary —
 the previous one is kept next to it as `eisencode.old-<version>` for a
-one-step rollback (`mv eisencode.old-0.4.0 eisencode`).
+one-step rollback (`mv eisencode.old-0.5.0 eisencode`).
 
 ```bash
 eisencode update --check   # only report if a newer release exists
@@ -96,6 +97,10 @@ Safety rails: refuses to install without a matching checksum (override with
 install dirs (e.g. `/usr/local/bin` without sudo) before touching anything,
 and never leaves a truncated binary — the new file is staged in the same
 directory and renamed over the old path only after verification passes.
+When the GitHub API is rate-limited (403/429 — 60 requests/hour per IP
+unauthenticated), the update flow falls back to resolving the latest tag
+via the `releases/latest` redirect and downloads straight from the release
+CDN, so updates keep working even with an exhausted API quota.
 
 Global flags: `--model <id>`, `--system <text>`, `--max-tokens <n>`, `--json`,
 `--no-stream`, `--reasoning`, and for `sessions`/`search`: `--source`,

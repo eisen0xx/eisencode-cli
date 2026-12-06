@@ -38,22 +38,23 @@ const (
 // the provider is eisen by default and this list is the known catalog.
 var builtinModels = []string{
 	"E-1-Flash",
-	"beam",
 	"deepseek-v4.1-flash",
 	"flint-40b",
 	"hy4-flash",
 	"iceman",
-	"longcat-2.5",
 	"mimo-v2.6-flash",
 	"nemotron-3.5-lightning",
 	"nemotron-3.5-super-vl",
+	"seaglass-alpha",
+	"subq-savant-1.4",
+	"tinsel-alpha",
 	"tidepool-alpha",
 }
 
 // ---------- config ----------
 
 // version is a var so release builds can set it with -ldflags "-X main.version=...".
-var version = "0.5.1"
+var version = "0.5.2"
 
 type Config struct {
 	APIKey      string            `json:"api_key"`
