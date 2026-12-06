@@ -115,21 +115,84 @@ func padLess(x, y string) bool {
 	return x < y
 }
 
-// fetchLatestRelease gets the latest release metadata.
+// fetchLatestRelease gets the latest release metadata. It tries the GitHub
+// API first (rich asset list) and falls back to the releases/latest redirect
+// when the API is rate-limited (403) or unreachable — the redirect endpoint
+// is served by the web CDN and has no 60/hr unauthenticated cap.
 func fetchLatestRelease() (*ghRelease, error) {
 	resp, err := httpGet(updateBase() + "/latest")
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != 200 {
-		return nil, fmt.Errorf("release feed returned %s", resp.Status)
+	if resp.StatusCode == 200 {
+		var rel ghRelease
+		if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil {
+			return nil, err
+		}
+		return &rel, nil
 	}
-	var rel ghRelease
-	if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil {
-		return nil, err
+	if resp.StatusCode == 403 || resp.StatusCode == 429 {
+		if rel, ok := fetchLatestReleaseViaRedirect(); ok {
+			return rel, nil
+		}
+		return nil, fmt.Errorf("release feed rate-limited (%s)", resp.Status)
 	}
-	return &rel, nil
+	return nil, fmt.Errorf("release feed returned %s", resp.Status)
+}
+
+// fetchLatestReleaseViaRedirect resolves the tag behind
+// github.com/<repo>/releases/latest (a 302 to .../releases/download/<tag>/...)
+// and synthesizes a release whose asset URLs point at the download CDN —
+// no API calls, so it works even with an exhausted API quota.
+func fetchLatestReleaseViaRedirect() (*ghRelease, bool) {
+	if updateBaseOverride != "" {
+		return nil, false // tests use the API-shaped fixture only
+	}
+	// client that does NOT follow the redirect — we want the Location header
+	client := &http.Client{
+		Timeout: 30 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	req, err := http.NewRequest("HEAD", "https://github.com/"+updateRepo+"/releases/latest", nil)
+	if err != nil {
+		return nil, false
+	}
+	req.Header.Set("User-Agent", brand+"/"+version)
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 302 && resp.StatusCode != 301 {
+		return nil, false
+	}
+	loc := resp.Header.Get("Location")
+	if loc == "" {
+		return nil, false
+	}
+	// .../releases/download/<tag>/<file> -> tag
+	i := strings.Index(loc, "/releases/download/")
+	if i < 0 {
+		return nil, false
+	}
+	tag := strings.SplitN(strings.TrimPrefix(loc[i:], "/releases/download/"), "/", 2)[0]
+	if tag == "" || strings.HasPrefix(tag, "latest") {
+		return nil, false
+	}
+	rel := &ghRelease{TagName: tag}
+	prefix := "https://github.com/" + updateRepo + "/releases/download/" + tag + "/"
+	name := fmt.Sprintf("eisencode-%s-%s", runtime.GOOS, runtime.GOARCH)
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	rel.Assets = []struct {
+		Name               string `json:"name"`
+		BrowserDownloadURL string `json:"browser_download_url"`
+	}{{Name: name, BrowserDownloadURL: prefix + name}, {Name: "checksums.txt", BrowserDownloadURL: prefix + "checksums.txt"}}
+	return rel, true
 }
 
 // assetURL finds the platform asset in a release.
