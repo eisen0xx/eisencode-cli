@@ -29,6 +29,7 @@ const (
 	ansiBlue      = "\033[38;5;33m"
 	ansiRed       = "\033[38;5;160m"
 	ansiGreen     = "\033[38;5;34m"
+	ansiYellow    = "\033[38;5;214m"
 	ansiGray      = "\033[38;5;244m"
 	ansiClearLine = "\r\033[K"
 )
@@ -52,7 +53,7 @@ var builtinModels = []string{
 // ---------- config ----------
 
 // version is a var so release builds can set it with -ldflags "-X main.version=...".
-var version = "0.4.0"
+var version = "0.5.0"
 
 type Config struct {
 	APIKey      string            `json:"api_key"`
@@ -296,6 +297,7 @@ func cmdHelp() {
   eisencode completion <shell>   bash|zsh|fish|powershell
   eisencode logo                 print the EISEN CODE wordmark
   eisencode usage                recent requests + balance
+  eisencode update [--check]     self-update from GitHub (--check only reports)
   eisencode version              print version
 
 %sOPTIONS%s
@@ -886,6 +888,8 @@ func main() {
 		cmdHelp()
 	case "version", "-v", "--version":
 		fmt.Printf("%s %s (%s/%s)\n", brand, version, runtime.GOOS, runtime.GOARCH)
+	case "update", "upgrade", "up":
+		os.Exit(cmdUpdate(args[1:]))
 	case "login":
 		key := ""
 		if len(args) > 1 {

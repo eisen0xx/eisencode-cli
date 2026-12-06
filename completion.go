@@ -7,7 +7,7 @@ import (
 
 var cliCommands = []string{
 	"login", "logout", "key", "provider", "models", "run", "chat",
-	"sessions", "search", "keys", "completion", "logo", "usage", "version", "help",
+	"sessions", "search", "keys", "completion", "logo", "usage", "update", "version", "help",
 }
 
 func cmdCompletion(shell string) int {

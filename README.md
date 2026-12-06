@@ -75,7 +75,27 @@ eisencode chat
 | `eisencode completion <shell>` | bash, zsh, fish or powershell |
 | `eisencode logo` | print the EISEN CODE wordmark |
 | `eisencode usage` | recent requests + balance |
+| `eisencode update` | self-update from GitHub releases (see below) |
 | `eisencode version` | version |
+
+### `eisencode update`
+
+Downloads the latest release from GitHub, verifies its sha256 against the
+release's `checksums.txt`, then atomically replaces the running binary —
+the previous one is kept next to it as `eisencode.old-<version>` for a
+one-step rollback (`mv eisencode.old-0.4.0 eisencode`).
+
+```bash
+eisencode update --check   # only report if a newer release exists
+eisencode update           # ask, then install
+eisencode update --yes     # install without asking
+```
+
+Safety rails: refuses to install without a matching checksum (override with
+`EISENCODE_UPDATE_UNVERIFIED=1` at your own risk), detects unwritable
+install dirs (e.g. `/usr/local/bin` without sudo) before touching anything,
+and never leaves a truncated binary — the new file is staged in the same
+directory and renamed over the old path only after verification passes.
 
 Global flags: `--model <id>`, `--system <text>`, `--max-tokens <n>`, `--json`,
 `--no-stream`, `--reasoning`, and for `sessions`/`search`: `--source`,
