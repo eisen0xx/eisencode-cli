@@ -1,6 +1,13 @@
 # Changelog
 Release notes for the standalone eisencode CLI, newest first.
 
+## v0.5.3 — fallback fix
+### Highlights
+- **Redirect-parser fix**: the rate-limit fallback read the tag from a
+  `/releases/download/` redirect, but GitHub's `releases/latest` actually
+  redirects to `/releases/tag/<tag>` — so the fallback never fired in
+  production. Both shapes are now accepted (verified live against GitHub).
+
 ## v0.5.2 — catalog refresh
 ### Highlights
 - **Offline catalog updated to the live 12**: adds `seaglass-alpha`,

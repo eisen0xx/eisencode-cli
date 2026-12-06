@@ -173,12 +173,18 @@ func fetchLatestReleaseViaRedirect() (*ghRelease, bool) {
 	if loc == "" {
 		return nil, false
 	}
-	// .../releases/download/<tag>/<file> -> tag
-	i := strings.Index(loc, "/releases/download/")
-	if i < 0 {
-		return nil, false
+	// The redirect lands on .../releases/tag/<tag> (and in some flows on
+	// .../releases/download/<tag>/<file>). Accept both shapes.
+	tag := ""
+	if i := strings.Index(loc, "/releases/tag/"); i >= 0 {
+		tag = strings.TrimPrefix(loc[i:], "/releases/tag/")
+	} else if i := strings.Index(loc, "/releases/download/"); i >= 0 {
+		tag = strings.SplitN(strings.TrimPrefix(loc[i:], "/releases/download/"), "/", 2)[0]
 	}
-	tag := strings.SplitN(strings.TrimPrefix(loc[i:], "/releases/download/"), "/", 2)[0]
+	// strip any query/fragment tail
+	if j := strings.IndexAny(tag, "?#"); j >= 0 {
+		tag = tag[:j]
+	}
 	if tag == "" || strings.HasPrefix(tag, "latest") {
 		return nil, false
 	}
