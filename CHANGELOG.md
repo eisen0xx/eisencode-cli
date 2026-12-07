@@ -1,6 +1,13 @@
 # Changelog
 Release notes for the standalone eisencode CLI, newest first.
 
+## v0.6.4 — doctor catalog match fix
+### Highlights
+- **`doctor` model row**: the catalog check was case-sensitive — the live
+  gateway lists `e-1-flash` while the default model is `E-1-Flash`, so the
+  row said "not in the catalog" even though requests worked. The check is
+  now case-insensitive (`strings.EqualFold`).
+
 ## v0.6.3 — color follows stdout
 ### Highlights
 - **color gating now checks stdout**: `isTTY()` looks at stdin, so

@@ -83,7 +83,7 @@ var builtinModels = []string{
 // ---------- config ----------
 
 // version is a var so release builds can set it with -ldflags "-X main.version=...".
-var version = "0.6.3"
+var version = "0.6.4"
 
 type Config struct {
 	APIKey      string            `json:"api_key"`
@@ -628,7 +628,7 @@ func cmdDoctor(cfg *Config) int {
 			mark("api", fmt.Sprintf("reachable, %d models in %s", len(ml.Data), time.Since(start).Round(time.Millisecond)), true, false)
 			found := false
 			for _, m := range ml.Data {
-				if m.ID == cfg.Model {
+				if strings.EqualFold(m.ID, cfg.Model) {
 					found = true
 					break
 				}
