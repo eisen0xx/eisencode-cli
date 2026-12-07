@@ -81,7 +81,7 @@ var builtinModels = []string{
 // ---------- config ----------
 
 // version is a var so release builds can set it with -ldflags "-X main.version=...".
-var version = "0.6.1"
+var version = "0.6.2"
 
 type Config struct {
 	APIKey      string            `json:"api_key"`
@@ -356,7 +356,7 @@ func cmdHelp() {
   EISENCODE_OPENCODE_BIN         path to opencode (exports/search)
 
 %sCONFIG%s %s
-`, ansiBlue, ansiReset, version,
+`, ansiBlue, ansiReset, normalizeVersion(version),
 		ansiBold, ansiReset,
 		ansiBold, ansiReset,
 		defaultModel,

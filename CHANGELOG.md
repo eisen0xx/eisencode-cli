@@ -1,6 +1,12 @@
 # Changelog
 Release notes for the standalone eisencode CLI, newest first.
 
+## v0.6.2 — help header display fix
+### Highlights
+- **help header**: the same doubled-prefix the doctor row had — the
+  banner printed `eisencodevv0.6.1` on release builds. Both sides are
+  normalized now.
+
 ## v0.6.1 — doctor display fix
 ### Highlights
 - **`doctor` update row**: release builds bake `v0.x.y` into the

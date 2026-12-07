@@ -1,7 +1,7 @@
 {
   "name": "eisencode",
-  "version": "0.6.1",
-  "description": "The official eisencode CLI — the API wall. One OpenAI-style endpoint, your key. https://eisencode.tech",
+  "version": "0.6.2",
+  "description": "The official eisencode CLI \u2014 the API wall. One OpenAI-style endpoint, your key. https://eisencode.tech",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/eisen0xx/eisencode-cli.git"
