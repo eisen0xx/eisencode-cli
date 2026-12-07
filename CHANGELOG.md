@@ -1,6 +1,12 @@
 # Changelog
 Release notes for the standalone eisencode CLI, newest first.
 
+## v0.6.1 — doctor display fix
+### Highlights
+- **`doctor` update row**: release builds bake `v0.x.y` into the
+  version string, so the row printed `vv0.6.0`; both sides are now
+  normalized before display.
+
 ## v0.6.0 — canonical domain, doctor, accessibility
 ### Highlights
 - **eisencode.tech is the canonical base**: the default base url is now

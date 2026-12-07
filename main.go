@@ -81,7 +81,7 @@ var builtinModels = []string{
 // ---------- config ----------
 
 // version is a var so release builds can set it with -ldflags "-X main.version=...".
-var version = "0.6.0"
+var version = "0.6.1"
 
 type Config struct {
 	APIKey      string            `json:"api_key"`
@@ -655,13 +655,15 @@ func cmdDoctor(cfg *Config) int {
 		}
 	}
 
-	// update channel — a newer release is a warning, not a failure
+	// update channel — a newer release is a warning, not a failure.
+	// normalize both sides: release builds bake "v0.x.y" into main.version,
+	// and the row must never print a doubled prefix.
 	if rel, err := fetchLatestRelease(); err == nil && rel.TagName != "" {
-		latest := normalizeVersion(rel.TagName)
-		if versionLess(version, latest) {
+		cur, latest := normalizeVersion(version), normalizeVersion(rel.TagName)
+		if versionLess(cur, latest) {
 			mark("update", "v"+latest+" available — run: eisencode update", false, true)
 		} else {
-			mark("update", "v"+version+" is current", true, false)
+			mark("update", "v"+cur+" is current", true, false)
 		}
 	} else {
 		mark("update", "cannot check github (non-fatal)", false, true)
