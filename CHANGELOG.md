@@ -1,6 +1,12 @@
 # Changelog
 Release notes for the standalone eisencode CLI, newest first.
 
+## v0.6.3 — color follows stdout
+### Highlights
+- **color gating now checks stdout**: `isTTY()` looks at stdin, so
+  `eisencode --help | head` still emitted ANSI codes. Piped output is
+  plain again — `run | jq` and friends stay parseable.
+
 ## v0.6.2 — help header display fix
 ### Highlights
 - **help header**: the same doubled-prefix the doctor row had — the

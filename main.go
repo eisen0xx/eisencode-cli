@@ -46,7 +46,9 @@ var (
 var colorForcedOff bool
 
 // applyColorMode blanks the ansi escapes unless output is going to a
-// real terminal. Honors NO_COLOR (no-color.org), EISENCODE_NO_COLOR,
+// real terminal — the check is on STDOUT, so `eisencode run | jq`
+// stays plain even when stdin is interactive. Honors NO_COLOR
+// (no-color.org), EISENCODE_NO_COLOR,
 // TERM=dumb and --no-color — piped output stays plain for scripts,
 // redirects and screen readers.
 func applyColorMode() {
@@ -54,7 +56,7 @@ func applyColorMode() {
 		os.Getenv("NO_COLOR") != "" ||
 		os.Getenv("EISENCODE_NO_COLOR") != "" ||
 		os.Getenv("TERM") == "dumb" ||
-		!isTTY() {
+		!term.IsTerminal(int(os.Stdout.Fd())) {
 		ansiReset, ansiBold, ansiDim = "", "", ""
 		ansiBlue, ansiRed, ansiGreen = "", "", ""
 		ansiYellow, ansiGray, ansiClearLine, ansiBright = "", "", "", ""
@@ -81,7 +83,7 @@ var builtinModels = []string{
 // ---------- config ----------
 
 // version is a var so release builds can set it with -ldflags "-X main.version=...".
-var version = "0.6.2"
+var version = "0.6.3"
 
 type Config struct {
 	APIKey      string            `json:"api_key"`
