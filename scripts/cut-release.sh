@@ -4,7 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."   # repo root
 TAG="${1:?usage: cut-release.sh <tag>}"
-GH=$(cat /home/z/my-project/.secrets/github.token)
+# the token, from wherever it lives — never echoed to the terminal:
+# 1. a token file, 2. the gh cli, 3. the git credential store
+GH="$(cat /home/z/my-project/.secrets/github.token 2>/dev/null || gh auth token 2>/dev/null || printf "protocol=https\nhost=github.com\n" | git credential fill | sed -n "s/^password=//p")"
+[ -n "$GH" ] || { echo "error: no github token found"; exit 1; }
 REPO="eisen0xx/eisencode-cli"
 API="https://api.github.com/repos/$REPO"
 
