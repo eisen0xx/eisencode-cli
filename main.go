@@ -1,5 +1,5 @@
 // eisencode — the official CLI for the eisencode API.
-// 11 models, one endpoint, your key.
+// 12 models, one endpoint, your key.
 package main
 
 import (
@@ -20,9 +20,16 @@ import (
 )
 
 const (
-	defaultBase   = "https://eisencode.waivy.dev/api/v1"
-	defaultModel  = "E-1-Flash"
-	brand         = "eisencode"
+	legacyBase   = "https://eisencode.waivy.dev/api/v1"
+	defaultBase  = "https://eisencode.tech/api/v1"
+	defaultModel = "E-1-Flash"
+	brand        = "eisencode"
+)
+
+// ANSI escapes are vars, not consts, so they can be blanked at
+// runtime — see applyColorMode. Everything that renders output goes
+// through them, which keeps color in one auditable place.
+var (
 	ansiReset     = "\033[0m"
 	ansiBold      = "\033[1m"
 	ansiDim       = "\033[2m"
@@ -33,6 +40,26 @@ const (
 	ansiGray      = "\033[38;5;244m"
 	ansiClearLine = "\r\033[K"
 )
+
+// colorForcedOff is set when --no-color appears anywhere in argv
+// (parsed in main before any output).
+var colorForcedOff bool
+
+// applyColorMode blanks the ansi escapes unless output is going to a
+// real terminal. Honors NO_COLOR (no-color.org), EISENCODE_NO_COLOR,
+// TERM=dumb and --no-color — piped output stays plain for scripts,
+// redirects and screen readers.
+func applyColorMode() {
+	if colorForcedOff ||
+		os.Getenv("NO_COLOR") != "" ||
+		os.Getenv("EISENCODE_NO_COLOR") != "" ||
+		os.Getenv("TERM") == "dumb" ||
+		!isTTY() {
+		ansiReset, ansiBold, ansiDim = "", "", ""
+		ansiBlue, ansiRed, ansiGreen = "", "", ""
+		ansiYellow, ansiGray, ansiClearLine, ansiBright = "", "", "", ""
+	}
+}
 
 // builtinModels backs `eisencode provider` when no key is saved yet —
 // the provider is eisen by default and this list is the known catalog.
@@ -54,7 +81,7 @@ var builtinModels = []string{
 // ---------- config ----------
 
 // version is a var so release builds can set it with -ldflags "-X main.version=...".
-var version = "0.5.3"
+var version = "0.6.0"
 
 type Config struct {
 	APIKey      string            `json:"api_key"`
@@ -79,6 +106,13 @@ func loadConfig() Config {
 	cfg := Config{BaseURL: defaultBase, Model: defaultModel}
 	if b, err := os.ReadFile(configPath()); err == nil {
 		_ = json.Unmarshal(b, &cfg)
+		// migrate configs saved before the canonical domain: the
+		// legacy waivy.dev base silently moves to eisencode.tech.
+		// An EISENCODE_BASE_URL override below always wins.
+		if strings.TrimRight(cfg.BaseURL, "/") == strings.TrimRight(legacyBase, "/") {
+			cfg.BaseURL = defaultBase
+			_ = saveConfig(cfg)
+		}
 	}
 	if v := os.Getenv("EISENCODE_API_KEY"); v != "" {
 		cfg.APIKey = v
@@ -167,7 +201,7 @@ func errMessage(data []byte, status int) string {
 	case 401:
 		return "invalid or revoked key — run: eisencode login"
 	case 402:
-		return "no credits on this key — top up at https://eisencode.waivy.dev/dashboard"
+		return "no credits on this key — top up at https://eisencode.tech/dashboard"
 	case 404:
 		return "model not found on the endpoint — run: eisencode models for the live ids"
 	case 429:
@@ -285,7 +319,7 @@ func cmdHelp() {
   eisencode logout               remove the saved key
   eisencode key                  show key, plan, balance
   eisencode provider             show the eisen provider + base url
-  eisencode models               list the 11 available models
+  eisencode models               list the available models
   eisencode run [prompt]         one-shot completion (reads stdin if no prompt)
   eisencode chat                 interactive chat with isolated sessions
   eisencode sessions [list]      your eisen sessions (--source eisen|opencode|all, --dir P)
@@ -299,6 +333,7 @@ func cmdHelp() {
   eisencode logo                 print the EISEN CODE wordmark
   eisencode usage                recent requests + balance
   eisencode update [--check]     self-update from GitHub (--check only reports)
+  eisencode doctor               diagnose setup: api, key, model, update
   eisencode version              print version
 
 %sOPTIONS%s
@@ -311,6 +346,7 @@ func cmdHelp() {
   --json                         raw JSON output
   --no-stream                    wait for the full answer, print once
   --reasoning                    show the model's reasoning (chat: /reasoning)
+  --no-color                     plain output (also NO_COLOR=1 or TERM=dumb)
 
 %sENV%s
   EISENCODE_API_KEY              key (overrides config)
@@ -334,7 +370,7 @@ func isTTY() bool {
 }
 
 func askKey() string {
-	fmt.Printf("%sget a key%s at https://eisencode.waivy.dev/dashboard\n",
+	fmt.Printf("%sget a key%s at https://eisencode.tech/dashboard\n",
 		ansiDim, ansiReset)
 	fmt.Printf("%spaste your eisencode api key%s › ", ansiBlue, ansiReset)
 	fd := int(os.Stdin.Fd())
@@ -396,7 +432,7 @@ func ensureKey(cfg *Config) bool {
 		return true
 	}
 	if !isTTY() {
-		fmt.Fprintln(os.Stderr, ansiRed+"no API key — get one at https://eisencode.waivy.dev/dashboard"+ansiReset)
+		fmt.Fprintln(os.Stderr, ansiRed+"no API key — get one at https://eisencode.tech/dashboard"+ansiReset)
 		fmt.Fprintln(os.Stderr, "  eisencode login sk_eis_...")
 		return false
 	}
@@ -489,7 +525,7 @@ func cmdProvider(cfg Config, asJSON bool) int {
 			BaseURL:  cfg.BaseURL,
 			Auth:     "Authorization: Bearer sk_eis_...",
 			Models:   builtinModels,
-			Docs:     "https://eisencode.waivy.dev/docs",
+			Docs:     "https://eisencode.tech/docs",
 		}
 		if asJSON {
 			b, _ := json.MarshalIndent(offline, "", "  ")
@@ -541,6 +577,103 @@ func cmdProvider(cfg Config, asJSON bool) int {
 	}
 	fmt.Printf("%sdocs%s      %s\n", ansiBold, ansiReset, p.Docs)
 	return 0
+}
+
+// cmdDoctor diagnoses the whole setup in one command — api base,
+// connectivity, key, default model and update channel — and exits 0
+// only when everything is healthy. Run it before reporting a bug:
+// it prints exactly what is wrong and what to do about it.
+func cmdDoctor(cfg *Config) int {
+	status := 0
+	mark := func(label, msg string, good, warnOnly bool) {
+		switch {
+		case good:
+			fmt.Printf("  %-12s %s %s\n", label, ansiGreen+"ok"+ansiReset, msg)
+		case warnOnly:
+			fmt.Printf("  %-12s %s %s\n", label, ansiYellow+"warn"+ansiReset, msg)
+		default:
+			fmt.Printf("  %-12s %s %s\n", label, ansiRed+"FAIL"+ansiReset, msg)
+			status = 1
+		}
+	}
+
+	fmt.Printf("%s%s doctor%s — checking your setup\n\n", ansiBold, brand, ansiReset)
+
+	if cfg.BaseURL == defaultBase {
+		mark("api base", cfg.BaseURL, true, false)
+	} else {
+		mark("api base", cfg.BaseURL+" (custom)", true, false)
+	}
+
+	hasKey := cfg.APIKey != ""
+	if hasKey {
+		k := cfg.APIKey
+		shown := k
+		if len(k) > 12 {
+			shown = k[:6] + "..." + k[len(k)-4:]
+		}
+		mark("api key", "set ("+shown+")", true, false)
+	} else {
+		mark("api key", "not set — run: eisencode login", false, false)
+	}
+
+	if hasKey {
+		start := time.Now()
+		var ml modelList
+		if err := doJSON(*cfg, "GET", "/models", nil, &ml); err != nil {
+			mark("api", err.Error(), false, false)
+		} else {
+			mark("api", fmt.Sprintf("reachable, %d models in %s", len(ml.Data), time.Since(start).Round(time.Millisecond)), true, false)
+			found := false
+			for _, m := range ml.Data {
+				if m.ID == cfg.Model {
+					found = true
+					break
+				}
+			}
+			if found {
+				mark("model", cfg.Model, true, false)
+			} else {
+				mark("model", cfg.Model+" not in the catalog — run: eisencode models", false, false)
+			}
+		}
+	} else {
+		// without a key the endpoint can still be probed — expect 401
+		req, err := http.NewRequest("GET", cfg.BaseURL+"/models", nil)
+		if err != nil {
+			mark("api", err.Error(), false, false)
+		} else {
+			start := time.Now()
+			resp, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)
+			if err != nil {
+				mark("api", "unreachable: "+err.Error(), false, false)
+			} else {
+				code := resp.StatusCode
+				resp.Body.Close()
+				mark("api", fmt.Sprintf("reachable (http %d) in %s — needs a key", code, time.Since(start).Round(time.Millisecond)), code < 500, false)
+			}
+		}
+	}
+
+	// update channel — a newer release is a warning, not a failure
+	if rel, err := fetchLatestRelease(); err == nil && rel.TagName != "" {
+		latest := normalizeVersion(rel.TagName)
+		if versionLess(version, latest) {
+			mark("update", "v"+latest+" available — run: eisencode update", false, true)
+		} else {
+			mark("update", "v"+version+" is current", true, false)
+		}
+	} else {
+		mark("update", "cannot check github (non-fatal)", false, true)
+	}
+
+	fmt.Println()
+	if status == 0 {
+		fmt.Printf("%sall good.%s\n", ansiGreen, ansiReset)
+	} else {
+		fmt.Printf("%sproblems found — fix the FAIL rows above.%s\n", ansiRed, ansiReset)
+	}
+	return status
 }
 
 func readPrompt(args []string) string {
@@ -647,6 +780,9 @@ func parseFlags(cfg *Config, args []string) options {
 			o.noStream = true
 		case "--reasoning":
 			o.reasoning = true
+		case "--no-color":
+			// parsed globally in main(); swallow it so it never
+			// leaks into a prompt or positional arg
 		default:
 			o.positional = append(o.positional, a)
 		}
@@ -878,6 +1014,12 @@ func cmdChat(cfg *Config, opts options) int {
 }
 
 func main() {
+	for _, a := range os.Args[1:] {
+		if a == "--no-color" {
+			colorForcedOff = true
+		}
+	}
+	applyColorMode()
 	cfg := loadConfig()
 	args := os.Args[1:]
 	if len(args) == 0 {
@@ -906,6 +1048,8 @@ func main() {
 		fmt.Println("logged out — key removed from", configPath())
 	case "key":
 		os.Exit(cmdKey(&cfg))
+	case "doctor":
+		os.Exit(cmdDoctor(&cfg))
 	case "provider":
 		opts := parseFlags(&cfg, args[1:])
 		os.Exit(cmdProvider(cfg, opts.asJSON))

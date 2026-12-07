@@ -1,6 +1,31 @@
 # Changelog
 Release notes for the standalone eisencode CLI, newest first.
 
+## v0.6.0 — canonical domain, doctor, accessibility
+### Highlights
+- **eisencode.tech is the canonical base**: the default base url is now
+  `https://eisencode.tech/api/v1`. Configs saved with the legacy
+  `eisencode.waivy.dev` base are migrated silently on first run (an
+  `EISENCODE_BASE_URL` env override always wins and is never rewritten).
+- **`eisencode doctor`**: one command that checks the api base,
+  connectivity (with latency), the saved key, whether the default model
+  is in the live catalog, and the update channel — exit 0 only when
+  everything is healthy. Run it before reporting a bug.
+- **Accessibility**: `NO_COLOR` (no-color.org), `EISENCODE_NO_COLOR`,
+  `TERM=dumb`, `--no-color` and non-terminal output all blank every
+  ANSI escape, wordmark included. `--no-color` is accepted after any
+  command and never leaks into a prompt.
+- **Installer is install-or-update**: re-running
+  `curl -fsSL https://eisencode.tech/install.sh | bash` on a machine that
+  already has eisencode runs the binary's own verified self-update
+  (v0.5.0+) or performs a checksum-verified replace (pre-v0.5.0). Fresh
+  installs now verify the sha256 against the release's `checksums.txt`
+  too — the PowerShell installer gained the same verification.
+- Completions include `doctor`; the help text no longer hardcodes the
+  model count; the test suite survives hosts whose file watchers hold
+  freshly-copied executables open (ETXTBSY) and no longer leaks its
+  fixture http server.
+
 ## v0.5.3 — fallback fix
 ### Highlights
 - **Redirect-parser fix**: the rate-limit fallback read the tag from a

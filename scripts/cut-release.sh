@@ -10,26 +10,37 @@ API="https://api.github.com/repos/$REPO"
 
 NOTES="## eisencode $TAG
 
-### \`eisencode update\` — self-update is here
+### eisencode.tech is the canonical base
 
-The CLI can now update itself:
+The default base url is now **https://eisencode.tech/api/v1**. Configs saved
+with the legacy eisencode.waivy.dev base are migrated silently on first run
+(an EISENCODE_BASE_URL override always wins and is never rewritten).
+
+### eisencode doctor — one-command setup check
 
 \`\`\`bash
-eisencode update --check   # only report if a newer release exists
-eisencode update           # ask, then install
-eisencode update --yes     # install without asking
+eisencode doctor
 \`\`\`
 
-- downloads the latest release from GitHub for your platform
-- verifies the sha256 against the release's \`checksums.txt\` — refuses to
-  install unverified downloads (override: \`EISENCODE_UPDATE_UNVERIFIED=1\`)
-- replaces the running binary **atomically** (stage + rename); the previous
-  one is kept as \`eisencode.old-<version>\` for a one-step rollback
-- detects unwritable install dirs (e.g. \`/usr/local/bin\` without sudo)
-  before touching anything
+Checks the api base, connectivity (with latency), the saved key, whether
+the default model is in the live catalog, and the update channel. Exit 0
+only when everything is healthy — run it before reporting a bug.
 
-Also: \`update\` added to shell completions, README command table, and a full
-end-to-end test suite (\`scripts/test-update.sh\`)."
+### Accessibility
+
+NO_COLOR (no-color.org), EISENCODE_NO_COLOR, TERM=dumb, --no-color and
+non-terminal output all blank every ANSI escape, wordmark included.
+
+### Installer is install-or-update
+
+\`\`\`bash
+curl -fsSL https://eisencode.tech/install.sh | bash
+\`\`\`
+
+Already installed? It runs the binary's own verified self-update (v0.5.0+)
+or performs a checksum-verified replace (pre-v0.5.0). Fresh installs verify
+the sha256 against the release's checksums.txt — the PowerShell installer
+gained the same verification."
 
 # 1. create the release (target commitish = current main)
 curl -sf -X POST "$API/releases" \

@@ -3,7 +3,7 @@
 The official CLI for **eisencode** — the eisen model series from the **eisen** provider, one OpenAI-style endpoint, your key. `eisencode models` always lists the live catalog (12 at v0.5.1, grows over time).
 
 ```
-https://eisencode.waivy.dev/api/v1
+https://eisencode.tech/api/v1
 ```
 
 It is a **standalone, universal** client. It keeps its own config and its own
@@ -22,16 +22,20 @@ sessions in a search.
 
 **Linux / macOS**
 ```bash
-curl -fsSL https://eisencode.waivy.dev/install.sh | bash
+curl -fsSL https://eisencode.tech/install.sh | bash
 ```
 
 **Windows (PowerShell)**
 ```powershell
-irm https://eisencode.waivy.dev/install.ps1 | iex
+irm https://eisencode.tech/install.ps1 | iex
 ```
 
-Both installers finish with a `version` check and print the matching
-completion command. Or grab a binary from
+The one command is idempotent: if eisencode is already installed it
+updates it (through the binary's own checksum-verified self-update),
+and if not it installs the latest release. Both installers verify
+the sha256 against the release's `checksums.txt`, finish with a
+`version` check and print the matching completion command. Or grab
+a binary from
 [Releases](https://github.com/eisen0xx/eisencode-cli/releases):
 
 | OS | Arch | File |
@@ -77,6 +81,7 @@ eisencode chat
 | `eisencode logo` | print the EISEN CODE wordmark |
 | `eisencode usage` | recent requests + balance |
 | `eisencode update` | self-update from GitHub releases (see below) |
+| `eisencode doctor` | one-command setup check: api base, key, model, update channel |
 | `eisencode version` | version |
 
 ### `eisencode update`
@@ -103,8 +108,16 @@ via the `releases/latest` redirect and downloads straight from the release
 CDN, so updates keep working even with an exhausted API quota.
 
 Global flags: `--model <id>`, `--system <text>`, `--max-tokens <n>`, `--json`,
-`--no-stream`, `--reasoning`, and for `sessions`/`search`: `--source`,
-`--in`, `--limit N`, `--dir PATH`.
+`--no-stream`, `--reasoning`, `--no-color`, and for `sessions`/`search`:
+`--source`, `--in`, `--limit N`, `--dir PATH`.
+
+## Accessibility
+
+The CLI renders plain, parseable output whenever output is not a
+terminal, and honors `NO_COLOR` (the [no-color.org](https://no-color.org)
+convention), `EISENCODE_NO_COLOR`, `TERM=dumb` and the `--no-color`
+flag — every ANSI escape, the wordmark included, is blanked. One
+command checks the whole setup: `eisencode doctor`.
 
 ## Sessions (isolated)
 
@@ -212,7 +225,7 @@ The installers print the command for your shell.
 ```json
 {
   "api_key": "sk_eis_...",
-  "base_url": "https://eisencode.waivy.dev/api/v1",
+  "base_url": "https://eisencode.tech/api/v1",
   "model": "E-1-Flash",
   "keybinds": {},
   "opencode_bin": ""
@@ -223,7 +236,7 @@ Environment overrides:
 
 ```bash
 export EISENCODE_API_KEY=sk_eis_...
-export EISENCODE_BASE_URL=https://eisencode.waivy.dev/api/v1
+export EISENCODE_BASE_URL=https://eisencode.tech/api/v1
 export EISENCODE_MODEL=E-1-Flash
 export EISENCODE_HOME=~/.config/eisencode    # private state dir (config + sessions)
 export EISENCODE_OPENCODE_BIN=/path/to/opencode
@@ -233,7 +246,7 @@ export EISENCODE_OPENCODE_BIN=/path/to/opencode
 
 ```python
 from openai import OpenAI
-client = OpenAI(base_url="https://eisencode.waivy.dev/api/v1", api_key="sk_eis_...")
+client = OpenAI(base_url="https://eisencode.tech/api/v1", api_key="sk_eis_...")
 print(client.chat.completions.create(
     model="E-1-Flash",
     messages=[{"role": "user", "content": "hi"}],
