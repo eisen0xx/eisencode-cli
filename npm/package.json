@@ -1,0 +1,34 @@
+{
+  "name": "eisencode",
+  "version": "0.6.1",
+  "description": "The official eisencode CLI — the API wall. One OpenAI-style endpoint, your key. https://eisencode.tech",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eisen0xx/eisencode-cli.git"
+  },
+  "bin": {
+    "eisencode": "bin/eisencode.js"
+  },
+  "files": [
+    "bin/eisencode.js",
+    "install.js",
+    "lib/binary.js",
+    "README.md"
+  ],
+  "scripts": {
+    "postinstall": "node install.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "eisencode",
+    "eisen",
+    "cli",
+    "ai",
+    "llm",
+    "openai-compatible",
+    "api-client"
+  ],
+  "license": "UNLICENSED"
+}
