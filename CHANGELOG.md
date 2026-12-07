@@ -1,6 +1,17 @@
 # Changelog
 Release notes for the standalone eisencode CLI, newest first.
 
+## v0.6.5 — direct cell base, ~1.3s faster
+### Highlights
+- **default base is now the direct cell endpoint**
+  (`https://cell-deploy-production.up.railway.app/api/v1`): requests no
+  longer ride the site's edge-proxy hop, saving ~1.3s per request (the
+  gateway serves `/api/v1/*` natively now). Configs saved with the
+  waivy.dev or eisencode.tech base migrate silently on first run; an
+  `EISENCODE_BASE_URL` override always wins and is never rewritten.
+- The gateway also routes model-less requests to the fastest engine
+  (mimo) instead of the upstream default.
+
 ## v0.6.4 — doctor catalog match fix
 ### Highlights
 - **`doctor` model row**: the catalog check was case-sensitive — the live

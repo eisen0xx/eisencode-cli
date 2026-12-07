@@ -21,7 +21,8 @@ import (
 
 const (
 	legacyBase   = "https://eisencode.waivy.dev/api/v1"
-	defaultBase  = "https://eisencode.tech/api/v1"
+	legacyBase2  = "https://eisencode.tech/api/v1"
+	defaultBase  = "https://cell-deploy-production.up.railway.app/api/v1"
 	defaultModel = "E-1-Flash"
 	brand        = "eisencode"
 )
@@ -83,7 +84,7 @@ var builtinModels = []string{
 // ---------- config ----------
 
 // version is a var so release builds can set it with -ldflags "-X main.version=...".
-var version = "0.6.4"
+var version = "0.6.5"
 
 type Config struct {
 	APIKey      string            `json:"api_key"`
@@ -108,10 +109,13 @@ func loadConfig() Config {
 	cfg := Config{BaseURL: defaultBase, Model: defaultModel}
 	if b, err := os.ReadFile(configPath()); err == nil {
 		_ = json.Unmarshal(b, &cfg)
-		// migrate configs saved before the canonical domain: the
-		// legacy waivy.dev base silently moves to eisencode.tech.
-		// An EISENCODE_BASE_URL override below always wins.
-		if strings.TrimRight(cfg.BaseURL, "/") == strings.TrimRight(legacyBase, "/") {
+		// migrate configs saved on an older base: waivy.dev and the
+		// eisencode.tech site-proxy both move to the direct cell
+		// base (skips the ~1.3s edge hop). An EISENCODE_BASE_URL
+		// override below always wins and is never rewritten.
+		t := strings.TrimRight(cfg.BaseURL, "/")
+		if t == strings.TrimRight(legacyBase, "/") ||
+			t == strings.TrimRight(legacyBase2, "/") {
 			cfg.BaseURL = defaultBase
 			_ = saveConfig(cfg)
 		}
