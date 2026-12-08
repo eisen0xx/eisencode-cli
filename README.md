@@ -1,5 +1,11 @@
 # eisencode-cli
 
+> **Looking for the current eisencode?** This repo holds the original
+> standalone client (v0.6.x). The current **eisencode 2.4.x** — the agent
+> built on the opencode engine, TUI + desktop — installs from
+> [`eisen0xx/eisencode-install`](https://github.com/eisen0xx/eisencode-install)
+> (one-command installers, every release with its changelog).
+
 The official CLI for **eisencode** — the eisen model series from the **eisen** provider, one OpenAI-style endpoint, your key. `eisencode models` always lists the live catalog (12 at v0.5.1, grows over time).
 
 ```
