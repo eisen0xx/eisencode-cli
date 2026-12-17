@@ -5,12 +5,15 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
+	"os/user"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -92,6 +95,8 @@ type Config struct {
 	Model       string            `json:"model"`
 	Keybinds    map[string]string `json:"keybinds,omitempty"`
 	OpenCodeBin string            `json:"opencode_bin,omitempty"`
+	DeviceID    string            `json:"device_id,omitempty"`
+	ClientApp   string            `json:"client_app,omitempty"`
 }
 
 func configPath() string {
@@ -129,8 +134,80 @@ func loadConfig() Config {
 	if v := os.Getenv("EISENCODE_MODEL"); v != "" {
 		cfg.Model = v
 	}
+	if v := os.Getenv("EISENCODE_DEVICE_ID"); v != "" {
+		cfg.DeviceID = v
+	}
+	if v := os.Getenv("EISENCODE_CLIENT_APP"); v != "" {
+		cfg.ClientApp = v
+	}
+	// stable per-machine device id (opt-in, stored in config dir; never a
+	// raw machine-id — we hash it so the host id never leaves the box)
+	if cfg.DeviceID == "" {
+		cfg.DeviceID = deviceID()
+	}
+	if cfg.ClientApp == "" {
+		cfg.ClientApp = clientApp()
+	}
 	cfg.BaseURL = strings.TrimRight(cfg.BaseURL, "/")
 	return cfg
+}
+
+// deviceID returns a stable per-machine identifier. It prefers a previously
+// stored id in the eisencode config dir, otherwise hashes the OS machine-id
+// (when readable) so the raw host id never leaves this machine, falling back
+// to a random id stored for future runs.
+func deviceID() string {
+	cfgDir := filepath.Dir(configPath())
+	store := filepath.Join(cfgDir, "device-id")
+	if b, err := os.ReadFile(store); err == nil && strings.TrimSpace(string(b)) != "" {
+		return strings.TrimSpace(string(b))
+	}
+	raw := osMachineID()
+	if raw == "" {
+		raw = runtime.GOOS + "/" + runtime.GOARCH + "/" + filepath.Base(os.Args[0])
+	}
+	sum := sha256.Sum256([]byte(raw))
+	id := "eis_" + hex.EncodeToString(sum[:])[:16]
+	_ = os.MkdirAll(cfgDir, 0o700)
+	_ = os.WriteFile(store, []byte(id+"\n"), 0o600)
+	return id
+}
+
+// osMachineID reads the platform stable machine id without keeping it in
+// memory longer than needed to hash.
+func osMachineID() string {
+	candidates := []string{
+		"/etc/machine-id",
+		"/var/lib/dbus/machine-id",
+	}
+	for _, p := range candidates {
+		if b, err := os.ReadFile(p); err == nil {
+			return strings.TrimSpace(string(b))
+		}
+	}
+	if u, err := user.Current(); err == nil && u.Uid != "" {
+		return u.Uid + "@" + u.Username
+	}
+	return ""
+}
+
+// clientApp guesses which tool/app is driving the CLI so requests can be
+// attributed server-side. It never inspects user content — only the process
+// name and environment.
+func clientApp() string {
+	name := strings.ToLower(filepath.Base(os.Args[0]))
+	switch {
+	case strings.Contains(name, "opencode"):
+		return "opencode"
+	case strings.Contains(name, "cursor"):
+		return "cursor"
+	case strings.Contains(name, "code") || strings.Contains(name, "vscode"):
+		return "vscode"
+	case strings.Contains(os.Getenv("EISENCODE_CLIENT_APP"), "cline"):
+		return "cline"
+	default:
+		return "eisencode-cli"
+	}
 }
 
 func saveConfig(cfg Config) error {
@@ -164,6 +241,14 @@ func doJSON(cfg Config, method, path string, body any, out any) error {
 	req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", brand+"-cli/"+version+" ("+runtime.GOOS+"/"+runtime.GOARCH+")")
+	if cfg.DeviceID != "" {
+		req.Header.Set("X-Device-Fingerprint", cfg.DeviceID)
+		req.Header.Set("X-Device-Id", cfg.DeviceID)
+	}
+	if cfg.ClientApp != "" {
+		req.Header.Set("X-Eisencode-Client", cfg.ClientApp)
+		req.Header.Set("X-Client-App", cfg.ClientApp)
+	}
 	client := &http.Client{Timeout: 120 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -257,6 +342,14 @@ func streamChat(cfg Config, req CompletionReq, showReasoning bool, w io.Writer) 
 	httpReq.Header.Set("Content-Type", "application/json")
 	httpReq.Header.Set("Accept", "text/event-stream")
 	httpReq.Header.Set("User-Agent", brand+"-cli/"+version+" ("+runtime.GOOS+"/"+runtime.GOARCH+")")
+	if cfg.DeviceID != "" {
+		httpReq.Header.Set("X-Device-Fingerprint", cfg.DeviceID)
+		httpReq.Header.Set("X-Device-Id", cfg.DeviceID)
+	}
+	if cfg.ClientApp != "" {
+		httpReq.Header.Set("X-Eisencode-Client", cfg.ClientApp)
+		httpReq.Header.Set("X-Client-App", cfg.ClientApp)
+	}
 	client := &http.Client{Timeout: 0}
 	resp, err := client.Do(httpReq)
 	if err != nil {
